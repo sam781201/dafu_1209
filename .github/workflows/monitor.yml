@@ -1,0 +1,42 @@
+name: Dafu stock monitor
+on:
+  schedule:
+    - cron: '*/5 0-15 * * *'
+  workflow_dispatch:
+    inputs:
+      test_notify:
+        description: Send Telegram test message
+        type: boolean
+        default: false
+permissions:
+  contents: write
+concurrency:
+  group: dafu-stock-monitor
+  cancel-in-progress: false
+jobs:
+  monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python monitor.py
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          TEST_NOTIFY: ${{ inputs.test_notify || 'false' }}
+      - name: Persist notification state
+        run: |
+          if [ -f monitor-state.json ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add monitor-state.json
+            if ! git diff --cached --quiet; then
+              git commit -m "Update monitor state"
+              git push
+            fi
+          fi
