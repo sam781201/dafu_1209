@@ -1,4 +1,4 @@
-import os, json, re, pathlib, urllib.request, urllib.parse
+import os, json, re, pathlib, urllib.request, urllib.parse, urllib.error
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from playwright.sync_api import sync_playwright
@@ -7,16 +7,19 @@ URL = "https://www.wagashi.com.tw/products/strawberry-dafu"
 STATE = pathlib.Path("monitor-state.json")
 now = datetime.now(ZoneInfo("Asia/Taipei"))
 def notify(message):
-    token = os.environ.get("TELEGRAM_BOT_TOKEN", "")
-    chat = os.environ.get("TELEGRAM_CHAT_ID", "")
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
     if not token or not chat:
         raise SystemExit("Configure Telegram secrets first")
     data = urllib.parse.urlencode({"chat_id":chat,"text":message}).encode()
     try:
         with urllib.request.urlopen("https://api.telegram.org/bot"+token+"/sendMessage", data=data, timeout=20) as response:
             if not json.load(response).get("ok"): raise ValueError()
-    except Exception:
-        raise SystemExit("Telegram delivery failed; verify secrets and /start")
+    except urllib.error.HTTPError as exc:
+        hints = {400: "Bad request: verify numeric Chat ID and start your own bot", 401: "Unauthorized: invalid Bot Token", 403: "Forbidden: bot blocked or chat not started", 404: "Not found: verify Bot Token", 429: "Rate limited: retry later"}
+        raise SystemExit(f"Telegram HTTP {exc.code}: {hints.get(exc.code, 'API request failed')}") from None
+    except Exception as exc:
+        raise SystemExit("Telegram connection or response failed: " + type(exc).__name__) from None
 if os.environ.get("TEST_NOTIFY") == "true":
     notify("🍓 草莓大福監控測試成功\n"+URL)
     raise SystemExit(0)
