@@ -1,7 +1,18 @@
 {
-  "status": "sold",
-  "dates": [],
-  "announcements": [
-    "另每日依草莓產地採收量彈性加開，若有加碼將於 18:00釋出。"
-  ]
+  "products": {
+    "five": {
+      "status": "sold",
+      "dates": [],
+      "announcements": [
+        "另每日依草莓產地採收量彈性加開，若有加碼將於 18:00釋出。"
+      ]
+    },
+    "single": {
+      "status": "sold",
+      "dates": [],
+      "announcements": [
+        "另每日依草莓產地採收量彈性加開，若有加碼將於 18:00釋出。"
+      ]
+    }
+  }
 }
